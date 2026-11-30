@@ -22,10 +22,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zoulouzaza76/n8n-nodes-lescribeaudio.git"
+    "url": "git+https://github.com/lescribeaudio/n8n-nodes-lescribeaudio.git"
   },
   "bugs": {
-    "url": "https://github.com/zoulouzaza76/n8n-nodes-lescribeaudio/issues"
+    "url": "https://github.com/lescribeaudio/n8n-nodes-lescribeaudio/issues"
   },
   "main": "dist/index.js",
   "scripts": {
