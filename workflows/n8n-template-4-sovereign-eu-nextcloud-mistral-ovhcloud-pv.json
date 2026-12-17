@@ -1,0 +1,688 @@
+{
+  "name": "100% Sovereign EU Audio Transcription (Nextcloud → Mistral AI + OVHcloud → Word .docx PV) via Le Scribe Audio",
+  "nodes": [
+    {
+      "id": "e5000001-0000-4000-8000-000000000001",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        0
+      ],
+      "parameters": {
+        "color": 1,
+        "width": 600,
+        "height": 700,
+        "content": "## 100% Sovereign EU Audio Transcription (Nextcloud -> Mistral AI + OVHcloud -> Word .docx PV)\n\n### How it works\nBuilt for **European public administrations, municipalities, DPOs, universities, CSE/CSSCT committees, and regulated teams** requiring an **end-to-end European off-Cloud Act workflow** (zero US cloud connectors).\n\n1. **Nextcloud / WebDAV Ingestion**: Receives a Nextcloud file path via Webhook (e.g. Nextcloud Flow / Webhook trigger), validates supported audio/video extensions, downloads the binary file from Nextcloud over WebDAV, and uploads it via `multipart/form-data` to **Le Scribe Audio** (`POST /api/v1/public/transcriptions`) with **`inference_mode: \"sovereign_eu\"`**.\n2. **Secure Webhook**: Verifies `X-LeScribe-Signature` (timing-safe HMAC-SHA256 + 5-min anti-replay window) and routes `transcription.completed`, `transcription.failed`, and `webhook.test` events.\n3. **Sovereign Delivery**: Exports the **100% modifiable Microsoft Word (`.docx`)** transcript and fetches the **executive & chrono-thematic summary** in parallel, archives both back into your Nextcloud folder, and notifies your secretariat via your own **SMTP server** (Infomaniak, OVH, BlueMind, Zimbra, etc.).\n4. **Failure Alerting**: Emails immediate error details via SMTP if processing fails.\n\n### Setup\n1. Create an **HTTP Bearer Auth** credential with your Personal API Key (`lsa_api_...`) from https://lescribeaudio.com/integrations-mcp.\n2. Connect your **Nextcloud** (WebDAV) and **SMTP** credentials in n8n.\n3. Update placeholders in **Set Sovereign EU Config** and **Set Sovereign Delivery Config** (`nextcloud_output_dir`, `smtp_from`, `recipient_email`).\n4. Activate the workflow, register the callback URL via `POST /api/v1/public/webhooks`, and set `LESCRIBE_WEBHOOK_SECRET` in n8n environment variables.\n\n### Privacy, Sovereignty & Proofreading Notes\n- **Storage in France**: Audio files and database stored in France on **OVHcloud (AES-256)** with 1-click permanent deletion.\n- **100% Sovereign France / EU Engine (`inference_mode: \"sovereign_eu\"`)**: Exclusively processed in France & EU on **Mistral AI + OVHcloud AI Endpoints** (open-weight models, Zero Data Retention, zero US Cloud Act provider). *(Note: Le Scribe Audio's default `standard` engine uses Google Cloud Vertex AI Zero Data Retention, a US publisher subject to the Cloud Act — explicitly bypassed here via `sovereign_eu`.)*\n- **Realistic Proofreading**: Pre-transcription cuts drafting time in half (`2–3 h` of full ear-checked proofreading per audio hour vs. `4–7 h` of manual typing). Optional certified human double-proofreading (two successive transcribers) is available at `60 € HT / hour`.\n- **Optional dedicated node**: `n8n-nodes-lescribeaudio` on npm."
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000002",
+      "name": "Stage 1 — Nextcloud / WebDAV Ingestion & Sovereign EU Submission",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 1620,
+        "height": 440,
+        "content": "## Stage 1 — Fetch Recording from Nextcloud (WebDAV) & Submit in 100% Sovereign EU Mode\nSend a POST JSON payload `{ \"file_path\": \"/Audio/conseil_municipal_2026.mp3\", \"context_hints\": \"PLUi, DOB, délibération\" }` from Nextcloud Flow to download the recording and submit it with `inference_mode: \"sovereign_eu\"` (Mistral AI + OVHcloud AI Endpoints, off-Cloud Act)."
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000003",
+      "name": "Stage 2 — Secure HMAC-SHA256 Webhook & Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        500
+      ],
+      "parameters": {
+        "color": 6,
+        "width": 1000,
+        "height": 540,
+        "content": "## Stage 2 — Verify HMAC-SHA256 Signature & Route Webhook Events\nValidates `X-LeScribe-Signature` (`t=<epoch>,v1=<hex>`) using timing-safe HMAC-SHA256 and a 300-second anti-replay window, then routes `transcription.completed`, `transcription.failed`, or `webhook.test`."
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000004",
+      "name": "Stage 3 — Archive Word (.docx) PV & Summary in Nextcloud + SMTP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        500
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 1240,
+        "height": 580,
+        "content": "## Stage 3 — Export Modifiable Word (.docx) PV & Executive / Chrono-Thematic Summary\nDownloads the modifiable Word (`.docx`) minutes and fetches the executive & chrono-thematic summary in parallel, uploads both to your Nextcloud output directory, and notifies recipients via your sovereign SMTP server."
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000005",
+      "name": "Stage 4 — Failure Alerting (SMTP)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        1120
+      ],
+      "parameters": {
+        "color": 3,
+        "width": 680,
+        "height": 260,
+        "content": "## Stage 4 — Failure Alerting\nSends an immediate SMTP alert to the secretariat or DPO team if a sovereign transcription job fails."
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000010",
+      "name": "Receive Nextcloud File Event (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        460,
+        170
+      ],
+      "webhookId": "lescribe-sovereign-nextcloud-ingest",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lescribe-sovereign-nextcloud-ingest",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000011",
+      "name": "Set Sovereign EU Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        170
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sov-nc-path",
+              "name": "nextcloud_file_path",
+              "value": "={{ ($json.body && ($json.body.file_path || $json.body.path)) || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sov-inference-mode",
+              "name": "inference_mode",
+              "value": "sovereign_eu",
+              "type": "string"
+            },
+            {
+              "id": "sov-verbatim-mode",
+              "name": "verbatim_mode",
+              "value": "clean",
+              "type": "string"
+            },
+            {
+              "id": "sov-generate-summary",
+              "name": "generate_summary",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "sov-context-hints",
+              "name": "context_hints",
+              "value": "={{ ($json.body && $json.body.context_hints) || 'Conseil municipal, délibération, CSE, CSSCT, budget primitif, RGPD' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000012",
+      "name": "Validate Supported Media Extension",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        170
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "sov-cond-ext",
+              "leftValue": "={{ /^\\/[^\\r\\n]+\\.(mp3|m4a|m4b|wav|mp4|mov|webm|flac|ogg|opus|aac|ds2|dss)$/i.test($json.nextcloud_file_path || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000013",
+      "name": "Skip Unsupported File",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000014",
+      "name": "Download Audio from Nextcloud (WebDAV)",
+      "type": "n8n-nodes-base.nextcloud",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        130
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "path": "={{ $json.nextcloud_file_path }}",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000015",
+      "name": "Submit Binary Audio (100% Sovereign EU)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        130
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://lescribeaudio.com/api/v1/public/transcriptions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "parameterType": "formData",
+              "name": "inference_mode",
+              "value": "={{ $('Set Sovereign EU Config').item.json.inference_mode }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "verbatim_mode",
+              "value": "={{ $('Set Sovereign EU Config').item.json.verbatim_mode }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "generate_summary",
+              "value": "={{ String($('Set Sovereign EU Config').item.json.generate_summary) }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "context_hints",
+              "value": "={{ $('Set Sovereign EU Config').item.json.context_hints }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000020",
+      "name": "Receive Le Scribe Audio Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        460,
+        680
+      ],
+      "webhookId": "lescribe-sovereign-callback",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lescribe-sovereign-callback",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000021",
+      "name": "Verify HMAC-SHA256 & Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        680
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst envelope = item.json.body || {};\nconst secret = ($env.LESCRIBE_WEBHOOK_SECRET || '').trim();\n\nif (secret) {\n  const sigHeader = String(headers['x-lescribe-signature'] || headers['X-LeScribe-Signature'] || '').trim();\n  const parts = Object.fromEntries(\n    sigHeader.split(',').map((kv) => kv.trim().split('=')).filter((pair) => pair.length === 2)\n  );\n  const ts = Number(parts.t);\n  const v1 = String(parts.v1 || '').toLowerCase();\n\n  if (!Number.isFinite(ts) || v1.length !== 64) {\n    throw new Error('Missing or malformed X-LeScribe-Signature header');\n  }\n  const nowSec = Math.floor(Date.now() / 1000);\n  if (Math.abs(nowSec - ts) > 300) {\n    throw new Error('Webhook signature timestamp outside 5-minute replay window');\n  }\n\n  const rawBuf = (item.binary && item.binary.data && item.binary.data.data)\n    ? Buffer.from(item.binary.data.data, 'base64')\n    : Buffer.from(JSON.stringify(envelope), 'utf8');\n\n  const signingInput = Buffer.concat([Buffer.from(`${Math.trunc(ts)}.`, 'utf8'), rawBuf]);\n  const expectedHex = crypto.createHmac('sha256', secret).update(signingInput).digest('hex');\n  const expectedBuf = Buffer.from(expectedHex, 'hex');\n  const providedBuf = Buffer.from(v1, 'hex');\n  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {\n    throw new Error('Invalid X-LeScribe-Signature HMAC-SHA256 digest');\n  }\n}\n\nconst data = envelope.data || {};\nconst filename = String(data.filename || data.file_id || 'pv_seance');\nconst baseName = filename.replace(/\\.[^.\\/]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'pv_seance';\nconst durationSec = Number(data.duration_seconds || 0);\n\nreturn [{\n  json: {\n    event: String(envelope.event || headers['x-lescribe-event'] || ''),\n    file_id: String(data.file_id || ''),\n    filename,\n    base_name: baseName,\n    inference_mode: String(data.inference_mode || 'sovereign_eu'),\n    duration_seconds: durationSec,\n    duration_minutes: durationSec > 0 ? Math.round((durationSec / 60) * 10) / 10 : 0,\n    error_message: String(data.error || ''),\n    signature_verified: Boolean(secret),\n  }\n}];"
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000022",
+      "name": "Set Sovereign Delivery Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        940,
+        680
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sov-nc-out-dir",
+              "name": "nextcloud_output_dir",
+              "value": "/Transcriptions/PV",
+              "type": "string"
+            },
+            {
+              "id": "sov-smtp-from",
+              "name": "smtp_from",
+              "value": "secretariat-auto@example.org",
+              "type": "string"
+            },
+            {
+              "id": "sov-recipient",
+              "name": "recipient_email",
+              "value": "dpo-secretariat@example.org",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000023",
+      "name": "Route Webhook Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1180,
+        680
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "completed",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "sov-route-completed",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "transcription.completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "failed",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "sov-route-failed",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "transcription.failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "test",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "sov-route-test",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "webhook.test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000024",
+      "name": "Acknowledge Test Ping",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        920
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000030",
+      "name": "Export Modifiable Word (.docx)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        600
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://lescribeaudio.com/api/v1/public/transcriptions/{{ $json.file_id }}/export?format=docx",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000031",
+      "name": "Upload Word (.docx) PV to Nextcloud",
+      "type": "n8n-nodes-base.nextcloud",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        600
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "path": "={{ $('Set Sovereign Delivery Config').item.json.nextcloud_output_dir }}/{{ $('Verify HMAC-SHA256 & Normalize').item.json.base_name }}_pv_souverain.docx",
+        "binaryDataUpload": true,
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000032",
+      "name": "Fetch Executive & Chrono-Thematic Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        840
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://lescribeaudio.com/api/v1/public/transcriptions/{{ $json.file_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000033",
+      "name": "Archive Summary Markdown to Nextcloud",
+      "type": "n8n-nodes-base.nextcloud",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        780
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "path": "={{ $('Set Sovereign Delivery Config').item.json.nextcloud_output_dir }}/{{ $('Verify HMAC-SHA256 & Normalize').item.json.base_name }}_synthese.md",
+        "binaryDataUpload": false,
+        "fileContent": "={{ '# Executive & Chrono-Thematic Summary — ' + ($json.filename || $('Verify HMAC-SHA256 & Normalize').item.json.filename) + '\\n\\n' + ($json.summary_markdown || 'No summary generated.') + '\\n' }}"
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000034",
+      "name": "Notify Team via Sovereign SMTP",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2140,
+        880
+      ],
+      "parameters": {
+        "fromEmail": "={{ $('Set Sovereign Delivery Config').item.json.smtp_from }}",
+        "toEmail": "={{ $('Set Sovereign Delivery Config').item.json.recipient_email }}",
+        "subject": "=[Sovereign EU] Word (.docx) Minutes & Summary ready: {{ $json.filename || $('Verify HMAC-SHA256 & Normalize').item.json.filename }}",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#1f2937;max-width:680px;\">\n  <h2 style=\"color:#0f172a;\">100% Sovereign EU Transcript &amp; Summary Ready</h2>\n  <p><strong>Recording</strong>: {{ $json.filename || $('Verify HMAC-SHA256 & Normalize').item.json.filename }} ({{ $('Verify HMAC-SHA256 & Normalize').item.json.duration_minutes }} min)</p>\n  <p><strong>Processing chain</strong>: Storage in France (OVHcloud AES-256) + 100% Sovereign France / EU inference (Mistral AI + OVHcloud AI Endpoints, Zero Data Retention, off-Cloud Act).</p>\n  <p><strong>Nextcloud archive</strong>: <code>{{ $('Set Sovereign Delivery Config').item.json.nextcloud_output_dir }}/{{ $('Verify HMAC-SHA256 & Normalize').item.json.base_name }}_pv_souverain.docx</code> &amp; <code>_synthese.md</code></p>\n  <h3>Executive &amp; Chrono-Thematic Summary</h3>\n  <pre style=\"white-space:pre-wrap;font-family:inherit;background:#f8fafc;padding:12px;border-radius:6px;\">{{ $json.summary_markdown || 'No summary generated.' }}</pre>\n  <p style=\"font-size:12px;color:#6b7280;\">Modifiable Microsoft Word (.docx) generated via Le Scribe Audio Public API (File ID: {{ $('Verify HMAC-SHA256 & Normalize').item.json.file_id }}). Human ear-checked proofreading (2–3 h per audio hour, cutting drafting time in half vs. 4–7 h manual typing) is recommended before final approval.</p>\n</div>",
+        "options": {}
+      }
+    },
+    {
+      "id": "e5000001-0000-4000-8000-000000000040",
+      "name": "Send Failure Alert (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1520,
+        1210
+      ],
+      "parameters": {
+        "fromEmail": "={{ $('Set Sovereign Delivery Config').item.json.smtp_from }}",
+        "toEmail": "={{ $('Set Sovereign Delivery Config').item.json.recipient_email }}",
+        "subject": "=[Sovereign EU] Transcription failed: {{ $json.filename }}",
+        "emailFormat": "html",
+        "html": "=<p>Le Scribe Audio reported a failed sovereign transcription job.</p><ul><li><strong>File ID</strong>: {{ $json.file_id }}</li><li><strong>Filename</strong>: {{ $json.filename }}</li><li><strong>Inference mode</strong>: {{ $json.inference_mode }}</li><li><strong>Error</strong>: {{ $json.error_message || 'Unknown error' }}</li></ul>",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive Nextcloud File Event (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Set Sovereign EU Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Sovereign EU Config": {
+      "main": [
+        [
+          {
+            "node": "Validate Supported Media Extension",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Supported Media Extension": {
+      "main": [
+        [
+          {
+            "node": "Download Audio from Nextcloud (WebDAV)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Unsupported File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Audio from Nextcloud (WebDAV)": {
+      "main": [
+        [
+          {
+            "node": "Submit Binary Audio (100% Sovereign EU)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Le Scribe Audio Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC-SHA256 & Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC-SHA256 & Normalize": {
+      "main": [
+        [
+          {
+            "node": "Set Sovereign Delivery Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Sovereign Delivery Config": {
+      "main": [
+        [
+          {
+            "node": "Route Webhook Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Webhook Event": {
+      "main": [
+        [
+          {
+            "node": "Export Modifiable Word (.docx)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Executive & Chrono-Thematic Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Failure Alert (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Test Ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Modifiable Word (.docx)": {
+      "main": [
+        [
+          {
+            "node": "Upload Word (.docx) PV to Nextcloud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Executive & Chrono-Thematic Summary": {
+      "main": [
+        [
+          {
+            "node": "Archive Summary Markdown to Nextcloud",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Team via Sovereign SMTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
