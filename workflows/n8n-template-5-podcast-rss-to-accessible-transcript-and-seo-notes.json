@@ -300,7 +300,7 @@
             {
               "id": "pod-editor-email",
               "name": "editor_email",
-              "value": "podcast-team@example.org",
+              "value": "<YOUR_NOTIFICATION_EMAIL>",
               "type": "string"
             }
           ]

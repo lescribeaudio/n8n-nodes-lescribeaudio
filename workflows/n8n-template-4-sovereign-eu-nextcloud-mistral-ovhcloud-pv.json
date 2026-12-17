@@ -30,7 +30,7 @@
         "color": 5,
         "width": 1620,
         "height": 440,
-        "content": "## Stage 1 — Fetch Recording from Nextcloud (WebDAV) & Submit in 100% Sovereign EU Mode\nSend a POST JSON payload `{ \"file_path\": \"/Audio/conseil_municipal_2026.mp3\", \"context_hints\": \"PLUi, DOB, délibération\" }` from Nextcloud Flow to download the recording and submit it with `inference_mode: \"sovereign_eu\"` (Mistral AI + OVHcloud AI Endpoints, off-Cloud Act)."
+        "content": "## Stage 1 — Fetch Recording from Nextcloud (WebDAV) & Submit in 100% Sovereign EU Mode\nSend a POST JSON payload `{ \"file_path\": \"/Audio/board_meeting_2026.mp3\", \"context_hints\": \"budget, agenda, resolution\" }` from Nextcloud Flow to download the recording and submit it with `inference_mode: \"sovereign_eu\"` (Mistral AI + OVHcloud AI Endpoints, off-Cloud Act)."
       }
     },
     {
@@ -308,13 +308,13 @@
             {
               "id": "sov-smtp-from",
               "name": "smtp_from",
-              "value": "secretariat-auto@example.org",
+              "value": "<YOUR_FROM_EMAIL>",
               "type": "string"
             },
             {
               "id": "sov-recipient",
               "name": "recipient_email",
-              "value": "dpo-secretariat@example.org",
+              "value": "<YOUR_RECIPIENT_EMAIL>",
               "type": "string"
             }
           ]
